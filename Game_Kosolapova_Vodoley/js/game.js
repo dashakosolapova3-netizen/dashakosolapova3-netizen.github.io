@@ -3,6 +3,7 @@ const TASKS_PER_LEVEL = 3;
 const TOTAL_TASKS = LEVELS.length * TASKS_PER_LEVEL;
 const RUN_SECONDS = 15 * 60;
 const SPILL_PENALTY = 5;
+const HINT_COSTS = { source: 10, move: 25 };
 const JAR_LETTERS = ["А", "Б", "В"];
 
 const game = {
@@ -71,6 +72,7 @@ function createLevelTask(levelIndex, question) {
     penalties: 0,
     solved: false,
     history: [],
+    hint: null,
     message: "Выберите сосуд с водой, затем сосуд-получатель."
   };
   if (levelIndex === 0) setupFlowerTask(task, question, jarOrder, multiplier);
@@ -163,16 +165,39 @@ function clearJarSelection() {
   renderJarSelection();
 }
 
+function getHintPrice(task, type) {
+  return HINT_COSTS[type] - (HINT_COSTS[task.hint?.type] ?? 0);
+}
+
+function requestHint(type) {
+  const task = getCurrentTask();
+  const price = getHintPrice(task, type);
+  if (!Number.isInteger(price) || price <= 0 || task.hint?.unavailable ||
+      !canUseJars(task) || !updateGameTimer()) return;
+
+  const step = task.hint?.step || findHintMove(task, getCurrentSettings());
+  if (!updateGameTimer()) return;
+  if (step) {
+    task.hint = { type, step, price };
+    addPenalty(task, price);
+    game.selectedJar = -1;
+    renderJarSelection();
+    renderGameStats(task);
+  } else {
+    task.hint = { unavailable: true };
+  }
+  renderHintControls(task);
+}
+
 async function pourWater(from, to) {
   const task = getCurrentTask();
   if (!canUseJars(task) || !isJarIndex(task, from) || !isJarIndex(task, to) ||
       from === to || task.water[from] === 0 || !updateGameTimer()) return;
 
-  const settings = getCurrentSettings();
-  const freeSpace = task.capacities[to] - task.water[to];
+  const move = planPour(task, task, from, to, getCurrentSettings());
   game.selectedJar = -1;
 
-  if (freeSpace === 0) {
+  if (!move) {
     addPenalty(task, 3);
     task.message = "Сосуд уже полон. Штраф 3 балла.";
     renderJarSelection();
@@ -182,13 +207,7 @@ async function pourWater(from, to) {
     return;
   }
 
-  // На третьем уровне литр уходит из источника и проливается по пути.
-  const lost = game.currentLevel === 2 ? 1 : 0;
-  const amount = Math.min(task.water[from], freeSpace + lost);
-  const received = amount - lost;
-  const sourceWater = task.water[from] - amount;
-  const targetWater = task.water[to] + received;
-
+  const { sourceWater, targetWater, received, lost, watered } = move;
   game.animating = true;
   renderJarSelection();
   renderControlButtons(task);
@@ -199,15 +218,14 @@ async function pourWater(from, to) {
 
     // Вода, штраф и проверка победы применяются вместе после проверки времени.
     task.history.push(capturePosition(task));
-    const duckWasFloating = task.water[task.duckJar] > 0;
-    task.water[from] = sourceWater;
-    task.water[to] = targetWater;
-    task.duckCelebrationPending = duckWasFloating && task.water[task.duckJar] === 0;
+    task.duckCelebrationPending = task.water[task.duckJar] > 0 && move.water[task.duckJar] === 0;
+    task.water = move.water;
+    task.flowerBloomed = move.flowerBloomed;
+    task.hint = null;
     task.spilled += lost;
     addPenalty(task, lost * SPILL_PENALTY);
     task.moves++;
 
-    const watered = game.currentLevel === 0 && waterFlower(task);
     applyMoveResult(task, received, lost, watered, now);
     if (watered) await animateFlowerWatering(task);
   } finally {
@@ -226,18 +244,15 @@ async function pourWater(from, to) {
 }
 
 function applyMoveResult(task, received, lost, watered, now) {
-  const targetReached = task.water[task.targetJar] === task.targetAmount;
-  const flowerReady = task.flowerJar === undefined || task.flowerBloomed;
-  const duckReady = task.duckJar === undefined || task.water[task.duckJar] === 0;
   const settings = getCurrentSettings();
 
-  if (targetReached && flowerReady && duckReady) {
+  if (isPuzzleSolved(task, task)) {
     completeCurrentTask(task, settings, now);
   } else if (lost && task.water.reduce((total, volume) => total + volume, 0) < task.targetAmount) {
     task.message = "Воды осталось меньше цели. Отмените ход или начните заново.";
   } else if (task.moves >= settings.moveLimit) {
     task.message = "Ходы закончились. Отмените ход или начните заново.";
-  } else if (targetReached) {
+  } else if (task.water[task.targetJar] === task.targetAmount) {
     task.message = settings.incompleteMessage;
   } else if (watered) {
     task.message = "Цветок полит! Теперь соберите нужный объём.";
@@ -268,6 +283,7 @@ function undoMove() {
   if (game.finished || game.animating || task.solved || task.history.length === 0 || !updateGameTimer()) return;
   restorePosition(task, task.history.pop());
   task.moves--;
+  task.hint = null;
   addPenalty(task, 5);
   game.selectedJar = -1;
   task.message = "Ход отменён. Штраф 5 баллов.";
@@ -284,6 +300,7 @@ function restartTask() {
   restorePosition(task, task.initialPosition);
   task.history = [];
   task.moves = 0;
+  task.hint = null;
   if (timeExpired) {
     task.timedOut = false;
     task.remainingSeconds = getCurrentSettings().seconds;
@@ -349,6 +366,7 @@ function updateGameTimer(now = Date.now()) {
       task.remainingSeconds = 0;
       task.deadline = null;
       game.selectedJar = -1;
+      task.hint = null;
       task.message = "Время задачи истекло. Начните заново или выберите другое задание.";
       renderGame();
     }
@@ -435,6 +453,8 @@ function initializeGame() {
   document.getElementById("undo").addEventListener("click", undoMove);
   document.getElementById("restart").addEventListener("click", restartTask);
   document.getElementById("next").addEventListener("click", goToNextTask);
+  document.getElementById("hint-source").addEventListener("click", () => requestHint("source"));
+  document.getElementById("hint-move").addEventListener("click", () => requestHint("move"));
   prepareLevel(0);
   if (game.teacherMode) {
     game.unlockedLevel = LEVELS.length - 1;

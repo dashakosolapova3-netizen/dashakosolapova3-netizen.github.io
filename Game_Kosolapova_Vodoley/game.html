@@ -6,18 +6,19 @@
   <meta name="theme-color" content="#e9f4ed">
   <title>Водолей — игра</title>
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/motion.css?v=2">
   <script defer src="js/motion.js"></script>
   <script defer src="js/storage.js"></script>
-  <script defer src="js/task1.js"></script>
+  <script defer src="js/task1.js?v=2"></script>
   <script defer src="js/task2.js"></script>
-  <script defer src="js/task3.js"></script>
+  <script defer src="js/task3.js?v=2"></script>
+  <script defer src="js/puzzle.js?v=2"></script>
   <script defer src="js/duck.js"></script>
   <script defer src="js/animation.js"></script>
-  <script defer src="js/view.js"></script>
+  <script defer src="js/view.js?v=2"></script>
   <script defer src="js/drag.js"></script>
-  <script defer src="js/game.js"></script>
+  <script defer src="js/game.js?v=2"></script>
 </head>
 <body>
   <div class="water-ambience" aria-hidden="true"></div>
@@ -60,6 +61,14 @@
           </figure>
         </div>
         <p id="message" class="message" role="status"></p>
+        <section class="hint-panel" aria-labelledby="hint-title">
+          <div class="hint-controls">
+            <h3 id="hint-title">Подсказки</h3>
+            <button type="button" class="gray" id="hint-source">С какого сосуда <small>−10</small></button>
+            <button type="button" class="gray" id="hint-move">Куда перелить <small>−25</small></button>
+          </div>
+          <p id="hint-feedback" class="hint-feedback" role="status"></p>
+        </section>
         <div class="buttons">
           <button type="button" id="undo" class="gray">Отменить <small>−5</small></button>
           <button type="button" id="restart" class="gray">Заново <small>−15</small></button>

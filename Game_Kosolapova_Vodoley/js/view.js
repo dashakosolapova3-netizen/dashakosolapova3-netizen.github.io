@@ -170,8 +170,11 @@ function renderJars(task) {
 }
 
 function renderJarSelection() {
+  const hint = getCurrentTask().hint;
   document.querySelectorAll(".jar").forEach(function (button, index) {
     const selected = index === game.selectedJar;
+    button.classList.toggle("hint-source", hint?.step?.from === index);
+    button.classList.toggle("hint-target", hint?.type === "move" && hint.step.to === index);
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
@@ -198,6 +201,31 @@ function renderControlButtons(task) {
   next.hidden = !task.solved;
   next.disabled = locked;
   next.textContent = getNextButtonText();
+  renderHintControls(task);
+}
+
+function renderHintControls(task) {
+  const hint = task.hint;
+  const locked = !canUseJars(task) || hint?.unavailable;
+  for (const type of Object.keys(HINT_COSTS)) {
+    const button = document.getElementById("hint-" + type);
+    const price = getHintPrice(task, type);
+    button.disabled = Boolean(locked || price <= 0);
+    button.querySelector("small").textContent = price > 0 ? "−" + price : "показано";
+  }
+
+  let text = "";
+  if (hint?.unavailable) {
+    text = "В оставшиеся ходы решения нет. Отмените ход или начните заново. Баллы за подсказку не сняты.";
+  } else if (hint?.step) {
+    const from = JAR_LETTERS[hint.step.from];
+    const to = JAR_LETTERS[hint.step.to];
+    text = hint.type === "source"
+      ? `Начните с сосуда ${from}. Штраф −${hint.price} баллов.`
+      : `Перелейте из сосуда ${from} в сосуд ${to}. Штраф за подсказки к этому ходу −${HINT_COSTS.move} баллов.`;
+  }
+  const feedback = document.getElementById("hint-feedback");
+  if (feedback.textContent !== text) feedback.textContent = text;
 }
 
 function renderRunTimer(seconds) {

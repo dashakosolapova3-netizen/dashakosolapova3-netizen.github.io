@@ -3,6 +3,7 @@ const task3 = {
   seconds: 60,
   moveLimit: 18,
   reward: 300,
+  spillPerMove: 1,
   questions: [
     // Задача 1: от трёх до четырёх переливаний.
     { tier: 1, capacities: [14, 5, 3], targetJar: 2, targetAmount: 1 },

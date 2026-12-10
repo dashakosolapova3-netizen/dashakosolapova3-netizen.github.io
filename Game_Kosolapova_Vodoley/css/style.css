@@ -349,6 +349,26 @@ kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; backg
   outline-offset: 3px;
 }
 .selected .glass { outline-width: 3px; }
+.jar.hint-source .glass { outline: 2px solid #587b30; outline-offset: 3px; }
+.jar.hint-target .glass { outline: 2px dashed #176b8a; outline-offset: 3px; }
+.hint-source .glass::after, .hint-target .glass::after {
+  position: absolute;
+  z-index: 3;
+  top: -12px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #45692b;
+  color: #fff;
+  font-size: .73rem;
+  pointer-events: none;
+}
+.hint-source .glass::after { content: "1"; }
+.hint-target .glass::after { content: "2"; background: #176b8a; }
+.jar.selected.hint-source .glass, .jar.selected.hint-target .glass { outline-width: 4px; }
 .jar.drag-source { opacity: .42; cursor: grabbing; }
 .jar.drag-target .glass { outline-color: #637f37; filter: drop-shadow(0 0 8px #9fb76a80); }
 .glass.drag-ghost {
@@ -401,6 +421,19 @@ kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; backg
 
 .message { min-height: 34px; margin: 9px 0 6px; color: var(--muted); font-size: .9rem; }
 .message-success { color: #295323; font-weight: 750; }
+.hint-panel {
+  margin-bottom: 11px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f2f8eb;
+}
+.hint-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 8px; }
+.hint-controls h3 { font-size: .84rem; }
+.hint-controls button { min-height: 33px; padding: 4px 8px; background: var(--paper); font-size: .8rem; }
+.hint-controls small { color: #49624f; font-size: .76rem; }
+.hint-feedback { font-size: .83rem; }
+.hint-feedback:not(:empty) { margin-top: 5px; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .buttons button { min-height: 36px; padding: 6px 10px; font-size: .82rem; }
 .buttons small { color: var(--muted); font-size: .77rem; }

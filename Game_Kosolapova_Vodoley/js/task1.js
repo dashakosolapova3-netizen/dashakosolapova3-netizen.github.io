@@ -26,9 +26,9 @@ function setupFlowerTask(task, question, jarOrder, multiplier) {
   task.flowerBloomed = false;
 }
 
-function waterFlower(task) {
-  if (task.flowerBloomed || task.water[task.flowerJar] !== task.flowerAmount) return false;
-  task.water[task.flowerJar] = 0;
-  task.flowerBloomed = true;
+function waterFlower(task, position) {
+  if (position.flowerBloomed || position.water[task.flowerJar] !== task.flowerAmount) return false;
+  position.water[task.flowerJar] = 0;
+  position.flowerBloomed = true;
   return true;
 }
