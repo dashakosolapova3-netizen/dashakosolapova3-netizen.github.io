@@ -1,7 +1,6 @@
 const LEVELS = [task1, task2, task3];
 const TASKS_PER_LEVEL = 3;
 const TOTAL_TASKS = LEVELS.length * TASKS_PER_LEVEL;
-const PENALTIES = { fullJar: 3, undo: 5, restart: 15, spill: 5 };
 const JAR_LETTERS = ["А", "Б", "В"];
 
 const game = {
@@ -31,12 +30,6 @@ function getCurrentSettings() {
 
 function calculateScore() {
   return Math.max(0, game.points - game.penalties);
-}
-
-// Штрафы задачи сохраняются даже после отмены и перезапуска.
-function addPenalty(task, amount) {
-  task.penalties += amount;
-  game.penalties += amount;
 }
 
 function countSolvedTasks() {
@@ -175,10 +168,8 @@ async function pourWater(from, to) {
   game.selectedJar = -1;
 
   if (!move) {
-    addPenalty(task, PENALTIES.fullJar);
-    task.message = `Сосуд уже полон. Штраф ${PENALTIES.fullJar} балла.`;
+    task.message = "Этот сосуд уже полон.";
     renderJarSelection();
-    renderGameStats(task);
     renderTaskMessage(task);
     animateJarFeedback(to);
     return;
@@ -193,14 +184,13 @@ async function pourWater(from, to) {
     const now = Date.now();
     if (!updateGameTimer(now)) return;
 
-    // Вода, штраф и проверка победы применяются вместе после проверки времени.
+    // Обновляем состояние и проверяем победу только после проверки времени.
     task.history.push(capturePosition(task));
     task.duckCelebrationPending = task.water[task.duckJar] > 0 && move.water[task.duckJar] === 0;
     task.water = move.water;
     task.flowerBloomed = move.flowerBloomed;
     task.hint = null;
     task.spilled += lost;
-    addPenalty(task, lost * PENALTIES.spill);
     task.moves++;
 
     applyMoveResult(task, received, lost, watered, now);
@@ -234,7 +224,7 @@ function applyMoveResult(task, received, lost, watered, now) {
   } else if (watered) {
     task.message = "Цветок полит! Теперь соберите нужный объём.";
   } else if (lost) {
-    task.message = `Перелито ${received} л. Потеряно ${lost} л. Штраф ${lost * PENALTIES.spill} баллов.`;
+    task.message = `Перелито ${received} л. Потеряно ${lost} л.`;
   } else {
     task.message = `Перелито ${received} л.`;
   }
@@ -261,9 +251,8 @@ function undoMove() {
   restorePosition(task, task.history.pop());
   task.moves--;
   task.hint = null;
-  addPenalty(task, PENALTIES.undo);
   game.selectedJar = -1;
-  task.message = `Ход отменён. Штраф ${PENALTIES.undo} баллов.`;
+  task.message = "Ход отменён.";
   renderGame();
 }
 
@@ -283,9 +272,8 @@ function restartTask() {
     task.remainingSeconds = getCurrentSettings().seconds;
     startTaskTimer(task, now);
   }
-  addPenalty(task, PENALTIES.restart);
   game.selectedJar = -1;
-  task.message = `Задача начата заново. Штраф ${PENALTIES.restart} баллов.`;
+  task.message = "Задача начата заново.";
   renderGame();
   updateGameTimer(now);
 }

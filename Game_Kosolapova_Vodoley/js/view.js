@@ -207,10 +207,8 @@ function renderControlButtons(task) {
   document.getElementById("finish").disabled = game.finished;
   const undo = document.getElementById("undo");
   undo.disabled = locked || task.solved || task.timedOut || task.history.length === 0;
-  undo.querySelector("small").textContent = `−${PENALTIES.undo}`;
   const restart = document.getElementById("restart");
   restart.disabled = locked || task.solved || (task.moves === 0 && !task.timedOut);
-  restart.querySelector("small").textContent = `−${PENALTIES.restart}`;
   const next = document.getElementById("next");
   next.hidden = !task.solved;
   next.disabled = locked;
@@ -296,9 +294,9 @@ function renderRules(task) {
   } else {
     title.textContent = "Берегите воду";
     steps = [
-      `При каждом переливании теряется 1 л и снимается ${PENALTIES.spill} баллов. Из 4 л попадёт 3 л.`,
+      "При каждом переливании теряется 1 л. Из 4 л попадёт 3 л.",
       "Вода льётся, пока второй стакан не наполнится или первый не опустеет. Последний литр прольётся целиком.",
-      `Получите ${task.targetAmount} л в сосуде ${targetJar}. При отмене вода вернётся, а штраф останется.`
+      `Получите ${task.targetAmount} л в сосуде ${targetJar}.`
     ];
   }
   const items = steps.map(text => {

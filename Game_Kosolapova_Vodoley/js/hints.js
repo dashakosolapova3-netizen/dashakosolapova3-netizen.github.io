@@ -16,7 +16,8 @@ function requestHint(type) {
 
   if (step) {
     task.hint = { type, step, price };
-    addPenalty(task, price);
+    task.penalties += price;
+    game.penalties += price;
     game.selectedJar = -1;
     renderJarSelection();
     renderGameStats(task);
