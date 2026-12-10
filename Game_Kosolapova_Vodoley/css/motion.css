@@ -70,8 +70,39 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .title-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
   .title-word:hover .title-letter {
-    --letter-hover-animation: letter-shake 690ms ease-in-out calc(var(--letter-index) * 35ms) infinite;
+    --bob-delay: calc(var(--letter-index) * 83ms);
+    --bob-duration: calc(1050ms + var(--letter-index) * 67ms);
+    --letter-hover-animation: letter-bob var(--bob-duration) ease-in-out var(--bob-delay) infinite;
+  }
+
+  .title-letter:nth-child(even) {
+    --bob-side: -.04em;
+    --bob-lean: -4deg;
+  }
+
+  .title-letter:nth-child(3n) {
+    --bob-height: -.2em;
+  }
+
+  .title-word:hover .title-letter:nth-child(odd)::after {
+    position: absolute;
+    top: .58em;
+    left: 44%;
+    width: .12em;
+    aspect-ratio: 1;
+    border: 1px solid #d5fff1c9;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #f5fffb 0 10%, #91ead76b 35%, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    content: "";
+    animation: title-bubble var(--bob-duration) ease-out var(--bob-delay) infinite;
   }
 }
 
@@ -86,12 +117,44 @@
   100% { opacity: 1; transform: translateY(0) rotate(0); }
 }
 
-@keyframes letter-shake {
-  0%, 62%, 100% { translate: 0 0; rotate: 0deg; }
-  14% { translate: -.035em -.025em; rotate: -5deg; }
-  27% { translate: .035em .01em; rotate: 4deg; }
-  40% { translate: -.025em -.018em; rotate: -3deg; }
-  52% { translate: .015em 0; rotate: 1deg; }
+/* Подъём и оседание не заменяют transform, которым буквы появляются. */
+@keyframes letter-bob {
+  0%, 81%, 100% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+  }
+  15% {
+    translate: 0 .035em;
+    scale: 1.08 .91;
+  }
+  41% {
+    translate: var(--bob-side, .04em) var(--bob-height, -.14em);
+    scale: .94 1.09;
+    rotate: var(--bob-lean, 3deg);
+  }
+  65% {
+    translate: 0 .025em;
+    scale: 1.04 .96;
+  }
+}
+
+@keyframes title-bubble {
+  0%, 9% {
+    opacity: 0;
+    transform: translate(0, 0) scale(.3);
+  }
+  26% {
+    opacity: .8;
+  }
+  62% {
+    opacity: .92;
+    transform: translate(.15em, -.64em) scale(1);
+  }
+  72%, 100% {
+    opacity: 0;
+    transform: translate(.22em, -.79em) scale(1.25);
+  }
 }
 
 @keyframes duck-drift {

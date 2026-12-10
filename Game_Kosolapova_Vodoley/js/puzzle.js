@@ -12,6 +12,7 @@ function planPour(task, position, from, to, settings) {
   water[to] = targetWater;
 
   const nextPosition = { water, flowerBloomed: position.flowerBloomed };
+  // Анимация показывает переливание до того, как цветок заберёт воду.
   const watered = task.flowerJar !== undefined && waterFlower(task, nextPosition);
   return { ...nextPosition, sourceWater, targetWater, received, lost, watered };
 }

@@ -12,8 +12,11 @@ function renderGame() {
 
   if (focusKey) {
     const control = document.querySelector(`[data-game-focus="${focusKey}"]`);
-    const fallbackId = task.solved ? "next" : task.timedOut ? "restart" : "undo";
-    const focusTarget = control?.disabled ? document.getElementById(fallbackId) : control;
+    let focusTarget = control;
+    if (control?.disabled) {
+      const fallbackId = task.solved ? "next" : task.timedOut ? "restart" : "undo";
+      focusTarget = document.getElementById(fallbackId);
+    }
     if (focusTarget && !focusTarget.disabled && !focusTarget.hidden) {
       focusTarget.focus({ preventScroll: true });
     }
@@ -24,18 +27,18 @@ function renderGameStats(task) {
   document.getElementById("level").textContent = game.currentLevel + 1;
   document.getElementById("task").textContent = game.currentTask + 1;
   document.getElementById("points").textContent = calculateScore();
-  document.getElementById("moves").textContent = task.moves + " из " + getCurrentSettings().moveLimit;
-  document.getElementById("goal").textContent = "Получите " + task.targetAmount +
-    " л в сосуде " + JAR_LETTERS[task.targetJar];
+  document.getElementById("moves").textContent = `${task.moves} из ${getCurrentSettings().moveLimit}`;
+  document.getElementById("goal").textContent =
+    `Получите ${task.targetAmount} л в сосуде ${JAR_LETTERS[task.targetJar]}`;
 }
 
 function renderTaskDescription(task) {
   const description = document.getElementById("task-description");
-  if (game.currentLevel === 0) {
+  if (task.flowerJar !== undefined) {
     description.textContent = task.flowerBloomed
       ? "Цветок полит."
       : `Для полива нужно ${task.flowerAmount} л в сосуде ${JAR_LETTERS[task.flowerJar]}.`;
-  } else if (game.currentLevel === 1) {
+  } else if (task.duckJar !== undefined) {
     description.textContent = `Опустошите сосуд ${JAR_LETTERS[task.duckJar]} с уточкой.`;
   } else {
     description.textContent = "При каждом переливании теряется 1 л.";
@@ -59,7 +62,7 @@ function renderTaskMenu() {
     const group = document.createElement("div");
     group.className = "task-group";
     const label = document.createElement("span");
-    label.textContent = "Уровень " + (levelIndex + 1);
+    label.textContent = `Уровень ${levelIndex + 1}`;
     group.append(label);
     for (let taskIndex = 0; taskIndex < TASKS_PER_LEVEL; taskIndex++) {
       group.append(createTaskMenuButton(levelIndex, taskIndex));
@@ -70,108 +73,115 @@ function renderTaskMenu() {
 
 function createTaskMenuButton(levelIndex, taskIndex) {
   const button = document.createElement("button");
-  button.className = "gray";
-  button.textContent = "Задача " + (taskIndex + 1);
-  button.dataset.gameFocus = `task-${levelIndex}-${taskIndex}`;
   const task = game.levels[levelIndex][taskIndex];
+  const isSolved = Boolean(task?.solved);
   const isCurrent = levelIndex === game.currentLevel && taskIndex === game.currentTask;
-  if (task && task.solved) button.textContent += " ✓";
+
+  button.type = "button";
+  button.className = "gray";
+  button.textContent = `Задача ${taskIndex + 1}${isSolved ? " ✓" : ""}`;
+  button.dataset.gameFocus = `task-${levelIndex}-${taskIndex}`;
   button.classList.toggle("current-task", isCurrent);
-  button.classList.toggle("done-task", Boolean(task && task.solved));
+  button.classList.toggle("done-task", isSolved);
   button.disabled = levelIndex > game.unlockedLevel;
-  button.setAttribute("aria-label", `Уровень ${levelIndex + 1}, задача ${taskIndex + 1}${task?.solved ? ", решена" : ""}`);
+  button.setAttribute("aria-label", `Уровень ${levelIndex + 1}, задача ${taskIndex + 1}${isSolved ? ", решена" : ""}`);
   button.setAttribute("aria-pressed", String(isCurrent));
   button.title = button.disabled ? "Сначала решите все задачи предыдущего уровня" : "Открыть задание";
   button.addEventListener("click", () => openTask(levelIndex, taskIndex));
   return button;
 }
 
-function getJarMarks(task, jarIndex) {
-  const marks = [];
-  if (jarIndex === task.targetJar) {
-    marks.push({ amount: task.targetAmount });
-  }
-  if (jarIndex === task.flowerJar) {
-    marks.push({ amount: task.flowerAmount });
-  }
-  if (jarIndex === task.duckJar) {
-    marks.push({ amount: 0 });
-  }
-  return marks;
-}
-
-function createVolumeMark(mark, capacity) {
-  const height = mark.amount / capacity * 100;
+function createVolumeMark(amount, capacity) {
+  const height = amount / capacity * 100;
+  const mark = document.createElement("span");
+  const label = document.createElement("span");
+  mark.className = "volume-line";
   // Верхние подписи располагаем под линией, чтобы их не обрезал край стакана.
-  const labelPosition = height > 50 ? " label-below" : "";
-  return `<span class="volume-line${labelPosition}" style="bottom:${height}%">
-    <span>${mark.amount} л</span>
-  </span>`;
+  mark.classList.toggle("label-below", height > 50);
+  mark.style.bottom = `${height}%`;
+  label.textContent = `${amount} л`;
+  mark.append(label);
+  return mark;
 }
 
-function createDuckImage(task, jarIndex) {
-  if (jarIndex !== task.duckJar) return "";
-  const floating = task.water[jarIndex] > 0;
-  const bottom = getDuckBottom(task.water[jarIndex], task.capacities[jarIndex]);
-  return `<img src="images/duck.png" class="duck${floating ? " floating" : ""}"
-    style="bottom:${bottom}" alt="Уточка ${floating ? "на плаву" : "на дне"}" draggable="false">`;
+function createDuckImage(amount, capacity) {
+  const duck = document.createElement("img");
+  const floating = amount > 0;
+  duck.src = "images/duck.png";
+  duck.className = "duck";
+  duck.classList.toggle("floating", floating);
+  duck.style.bottom = getDuckBottom(amount, capacity);
+  duck.alt = floating ? "Уточка на плаву" : "Уточка на дне";
+  duck.draggable = false;
+  return duck;
 }
 
 function getJarTitle(task, index) {
-  let title = "Вместимость " + task.capacities[index] + " л, клавиша " + (index + 1);
+  let title = `Вместимость ${task.capacities[index]} л, клавиша ${index + 1}`;
   if (index === task.flowerJar) {
-    title += task.flowerBloomed ? ". Цветок ожил" : ". Наберите " + task.flowerAmount + " л для цветка справа";
+    title += task.flowerBloomed ? ". Цветок ожил" : `. Наберите ${task.flowerAmount} л для цветка справа`;
   }
-  if (index === task.duckJar) title += ". Уточка " + (task.water[index] > 0 ? "на плаву" : "на дне");
+  if (index === task.duckJar) {
+    title += task.water[index] > 0 ? ". Уточка на плаву" : ". Уточка на дне";
+  }
   return title;
 }
 
-function createJarButton(task, index) {
-  const marks = getJarMarks(task, index);
-  // Сравниваем вместимость с самым большим сосудом этой задачи.
-  const biggestCapacity = Math.max(...task.capacities);
-  const jarScale = task.capacities[index] / biggestCapacity;
-  const button = document.createElement("button");
-  button.className = "jar";
+function createJarButton(task, index, biggestCapacity, template) {
+  const button = template.content.firstElementChild.cloneNode(true);
+  const amount = task.water[index];
+  const capacity = task.capacities[index];
+  const isTarget = index === task.targetJar;
+  const hasFlowerMark = index === task.flowerJar;
+  const hasDuck = index === task.duckJar;
+  const name = `Сосуд ${JAR_LETTERS[index]}`;
+  const volume = `${amount} л из ${capacity} л`;
+
   button.dataset.gameFocus = `jar-${index}`;
-  button.classList.toggle("target", index === task.targetJar);
-  button.classList.toggle("flower-jar", index === task.flowerJar);
-  button.classList.toggle("duck-jar", index === task.duckJar);
+  button.classList.toggle("target", isTarget);
+  button.classList.toggle("flower-jar", hasFlowerMark);
+  button.classList.toggle("duck-jar", hasDuck);
   button.disabled = !canUseJars(task);
   button.title = getJarTitle(task, index);
-  button.setAttribute("aria-label", "Сосуд " + JAR_LETTERS[index] + ": " +
-    task.water[index] + " из " + task.capacities[index] + " л");
-  // В шаблоне только игровые числа и фиксированные буквы. Имя выводится через textContent.
-  let marksHTML = "";
-  for (const mark of marks) marksHTML += createVolumeMark(mark, task.capacities[index]);
-  button.innerHTML = `
-    <span class="jar-name">Сосуд ${JAR_LETTERS[index]}${index === task.targetJar ? " (цель)" : ""}</span>
-    <span class="glass" style="--jar-scale: ${jarScale}">
-      <span class="glass-content">
-        <span class="water${task.water[index] === 0 ? " empty" : ""}" style="height:${task.water[index] / task.capacities[index] * 100}%"></span>
-        ${marksHTML}
-      </span>
-      ${createDuckImage(task, index)}
-    </span>
-    <span>${task.water[index]} л из ${task.capacities[index]} л</span>`;
+  button.setAttribute("aria-label", `${name}: ${amount} из ${capacity} л`);
+  button.querySelector(".jar-name").textContent = isTarget ? `${name} (цель)` : name;
+  button.querySelector(".jar-volume").textContent = volume;
+
+  const glass = button.querySelector(".glass");
+  const content = glass.querySelector(".glass-content");
+  const water = content.querySelector(".water");
+  glass.style.setProperty("--jar-scale", capacity / biggestCapacity);
+  water.style.height = `${amount / capacity * 100}%`;
+  water.classList.toggle("empty", amount === 0);
+
+  if (isTarget) content.append(createVolumeMark(task.targetAmount, capacity));
+  if (hasFlowerMark) content.append(createVolumeMark(task.flowerAmount, capacity));
+  if (hasDuck) {
+    content.append(createVolumeMark(0, capacity));
+    glass.append(createDuckImage(amount, capacity));
+  }
+
   setupJarControls(button, index);
   return button;
 }
 
 function renderJars(task) {
   const field = document.getElementById("jars");
-  field.replaceChildren();
-  for (let i = 0; i < task.capacities.length; i++) field.append(createJarButton(task, i));
+  const template = document.getElementById("jar-template");
+  const biggestCapacity = Math.max(...task.capacities);
+  const jars = task.capacities.map((_, index) => createJarButton(task, index, biggestCapacity, template));
+  cancelJarDrag();
+  field.replaceChildren(...jars);
   if (task.duckCelebrationPending) {
     task.duckCelebrationPending = false;
-    celebrateDuck(field.children[task.duckJar]);
+    celebrateDuck(jars[task.duckJar]);
   }
   renderJarSelection();
 }
 
 function renderJarSelection() {
   const hint = getCurrentTask().hint;
-  document.querySelectorAll(".jar").forEach(function (button, index) {
+  document.querySelectorAll("#jars .jar").forEach((button, index) => {
     const selected = index === game.selectedJar;
     button.classList.toggle("hint-source", hint?.step?.from === index);
     button.classList.toggle("hint-target", hint?.type === "move" && hint.step.to === index);
@@ -195,8 +205,12 @@ function getNextButtonText() {
 function renderControlButtons(task) {
   const locked = game.finished || game.animating;
   document.getElementById("finish").disabled = game.finished;
-  document.getElementById("undo").disabled = locked || task.solved || task.timedOut || task.history.length === 0;
-  document.getElementById("restart").disabled = locked || task.solved || (task.moves === 0 && !task.timedOut);
+  const undo = document.getElementById("undo");
+  undo.disabled = locked || task.solved || task.timedOut || task.history.length === 0;
+  undo.querySelector("small").textContent = `−${PENALTIES.undo}`;
+  const restart = document.getElementById("restart");
+  restart.disabled = locked || task.solved || (task.moves === 0 && !task.timedOut);
+  restart.querySelector("small").textContent = `−${PENALTIES.restart}`;
   const next = document.getElementById("next");
   next.hidden = !task.solved;
   next.disabled = locked;
@@ -211,7 +225,7 @@ function renderHintControls(task) {
     const button = document.getElementById("hint-" + type);
     const price = getHintPrice(task, type);
     button.disabled = Boolean(locked || price <= 0);
-    button.querySelector("small").textContent = price > 0 ? "−" + price : "показано";
+    button.querySelector("small").textContent = price > 0 ? `−${price}` : "показано";
   }
 
   let text = "";
@@ -259,37 +273,41 @@ function renderTimer(seconds, totalSeconds, solved) {
 function renderRules(task) {
   const title = document.getElementById("rules-title");
   const list = document.getElementById("rules-steps");
-  list.replaceChildren();
+  const settings = getCurrentSettings();
+  const pourInstruction = "Перетащите сосуд с водой на другой или нажмите на них по очереди.";
+  const targetJar = JAR_LETTERS[task.targetJar];
   let steps;
-  if (game.currentLevel === 0) {
+
+  if (task.flowerJar !== undefined) {
     title.textContent = "Полейте цветок";
     steps = [
-      "Перетащите сосуд с водой на другой или нажмите на них по очереди.",
-      "Наберите ровно " + task.flowerAmount + " л в сосуде " + JAR_LETTERS[task.flowerJar] + ".",
+      pourInstruction,
+      `Наберите ровно ${task.flowerAmount} л в сосуде ${JAR_LETTERS[task.flowerJar]}.`,
       "Вода автоматически уйдёт в горшок. Стакан станет пустым, цветок оживёт.",
-      "После полива получите " + task.targetAmount + " л в сосуде " + JAR_LETTERS[task.targetJar] + "."
+      `После полива получите ${task.targetAmount} л в сосуде ${targetJar}.`
     ];
-  } else if (game.currentLevel === 1) {
+  } else if (task.duckJar !== undefined) {
     title.textContent = "Помогите уточке";
     steps = [
-      "Перетащите сосуд с водой на другой или нажмите на них по очереди.",
-      "Слейте всю воду из стакана " + JAR_LETTERS[task.duckJar] + ": уточка должна оказаться на дне.",
-      "Одновременно получите " + task.targetAmount + " л в сосуде " + JAR_LETTERS[task.targetJar] + "."
+      pourInstruction,
+      `Слейте всю воду из стакана ${JAR_LETTERS[task.duckJar]}. Уточка должна оказаться на дне.`,
+      `Одновременно получите ${task.targetAmount} л в сосуде ${targetJar}.`
     ];
   } else {
     title.textContent = "Берегите воду";
     steps = [
-      "При каждом переливании теряется 1 л и снимается 5 баллов. Из 4 л попадёт 3 л.",
+      `При каждом переливании теряется 1 л и снимается ${PENALTIES.spill} баллов. Из 4 л попадёт 3 л.`,
       "Вода льётся, пока второй стакан не наполнится или первый не опустеет. Последний литр прольётся целиком.",
-      "Получите " + task.targetAmount + " л в сосуде " + JAR_LETTERS[task.targetJar] + ". При отмене вода вернётся, а штраф останется."
+      `Получите ${task.targetAmount} л в сосуде ${targetJar}. При отмене вода вернётся, а штраф останется.`
     ];
   }
-  for (const text of steps) {
+  const items = steps.map(text => {
     const item = document.createElement("li");
     item.textContent = text;
-    list.append(item);
-  }
-  document.getElementById("rules-reward").textContent = getCurrentSettings().reward + " баллов за задачу";
-  document.getElementById("spill-summary").hidden = game.currentLevel !== 2;
-  document.getElementById("spill-total").textContent = task.spilled + " л";
+    return item;
+  });
+  list.replaceChildren(...items);
+  document.getElementById("rules-reward").textContent = `${settings.reward} баллов за задачу`;
+  document.getElementById("spill-summary").hidden = !settings.spillPerMove;
+  document.getElementById("spill-total").textContent = `${task.spilled} л`;
 }

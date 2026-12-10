@@ -1,12 +1,11 @@
 const LEVELS = [task1, task2, task3];
 const TASKS_PER_LEVEL = 3;
 const TOTAL_TASKS = LEVELS.length * TASKS_PER_LEVEL;
-const RUN_SECONDS = 15 * 60;
-const SPILL_PENALTY = 5;
-const HINT_COSTS = { source: 10, move: 25 };
+const PENALTIES = { fullJar: 3, undo: 5, restart: 15, spill: 5 };
 const JAR_LETTERS = ["А", "Б", "В"];
 
 const game = {
+  playerName: "",
   currentLevel: 0,
   currentTask: 0,
   unlockedLevel: 0,
@@ -145,48 +144,26 @@ function chooseJar(index) {
 
   if (game.selectedJar === index) {
     clearJarSelection();
-  } else if (game.selectedJar === -1) {
-    if (task.water[index] === 0) {
-      task.message = "В этом сосуде нет воды.";
-      renderTaskMessage(task);
-      animateJarFeedback(index);
-      return;
-    }
-    game.selectedJar = index;
-    renderJarSelection();
-  } else {
-    pourWater(game.selectedJar, index);
+    return;
   }
+  if (game.selectedJar !== -1) {
+    pourWater(game.selectedJar, index);
+    return;
+  }
+  if (task.water[index] === 0) {
+    task.message = "В этом сосуде нет воды.";
+    renderTaskMessage(task);
+    animateJarFeedback(index);
+    return;
+  }
+  game.selectedJar = index;
+  renderJarSelection();
 }
 
 function clearJarSelection() {
   if (game.animating || game.finished || game.selectedJar === -1) return;
   game.selectedJar = -1;
   renderJarSelection();
-}
-
-function getHintPrice(task, type) {
-  return HINT_COSTS[type] - (HINT_COSTS[task.hint?.type] ?? 0);
-}
-
-function requestHint(type) {
-  const task = getCurrentTask();
-  const price = getHintPrice(task, type);
-  if (!Number.isInteger(price) || price <= 0 || task.hint?.unavailable ||
-      !canUseJars(task) || !updateGameTimer()) return;
-
-  const step = task.hint?.step || findHintMove(task, getCurrentSettings());
-  if (!updateGameTimer()) return;
-  if (step) {
-    task.hint = { type, step, price };
-    addPenalty(task, price);
-    game.selectedJar = -1;
-    renderJarSelection();
-    renderGameStats(task);
-  } else {
-    task.hint = { unavailable: true };
-  }
-  renderHintControls(task);
 }
 
 async function pourWater(from, to) {
@@ -198,8 +175,8 @@ async function pourWater(from, to) {
   game.selectedJar = -1;
 
   if (!move) {
-    addPenalty(task, 3);
-    task.message = "Сосуд уже полон. Штраф 3 балла.";
+    addPenalty(task, PENALTIES.fullJar);
+    task.message = `Сосуд уже полон. Штраф ${PENALTIES.fullJar} балла.`;
     renderJarSelection();
     renderGameStats(task);
     renderTaskMessage(task);
@@ -223,7 +200,7 @@ async function pourWater(from, to) {
     task.flowerBloomed = move.flowerBloomed;
     task.hint = null;
     task.spilled += lost;
-    addPenalty(task, lost * SPILL_PENALTY);
+    addPenalty(task, lost * PENALTIES.spill);
     task.moves++;
 
     applyMoveResult(task, received, lost, watered, now);
@@ -257,7 +234,7 @@ function applyMoveResult(task, received, lost, watered, now) {
   } else if (watered) {
     task.message = "Цветок полит! Теперь соберите нужный объём.";
   } else if (lost) {
-    task.message = `Перелито ${received} л. Пролился 1 л. Штраф ${SPILL_PENALTY} баллов.`;
+    task.message = `Перелито ${received} л. Потеряно ${lost} л. Штраф ${lost * PENALTIES.spill} баллов.`;
   } else {
     task.message = `Перелито ${received} л.`;
   }
@@ -284,9 +261,9 @@ function undoMove() {
   restorePosition(task, task.history.pop());
   task.moves--;
   task.hint = null;
-  addPenalty(task, 5);
+  addPenalty(task, PENALTIES.undo);
   game.selectedJar = -1;
-  task.message = "Ход отменён. Штраф 5 баллов.";
+  task.message = `Ход отменён. Штраф ${PENALTIES.undo} баллов.`;
   renderGame();
 }
 
@@ -306,9 +283,9 @@ function restartTask() {
     task.remainingSeconds = getCurrentSettings().seconds;
     startTaskTimer(task, now);
   }
-  addPenalty(task, 15);
+  addPenalty(task, PENALTIES.restart);
   game.selectedJar = -1;
-  task.message = "Задача начата заново. Штраф 15 баллов.";
+  task.message = `Задача начата заново. Штраф ${PENALTIES.restart} баллов.`;
   renderGame();
   updateGameTimer(now);
 }
@@ -325,60 +302,6 @@ function goToNextTask() {
   }
 }
 
-// Из таймеров задач идёт только открытый, общий отсчёт не приостанавливается.
-function startTaskTimer(task, now) {
-  if (task.deadline === null && !task.solved && !task.timedOut) {
-    task.deadline = now + task.remainingSeconds * 1000;
-  }
-}
-
-function pauseTaskTimer(task, now) {
-  if (task.deadline !== null) {
-    task.remainingSeconds = Math.max(0, (task.deadline - now) / 1000);
-    task.deadline = null;
-  }
-}
-
-function secondsUntil(deadline, now) {
-  return Math.max(0, Math.ceil((deadline - now) / 1000));
-}
-
-function updateRunTimer(now) {
-  if (game.finished) return false;
-  if (game.teacherMode) return true;
-
-  const seconds = secondsUntil(game.deadline, now);
-  renderRunTimer(seconds);
-  if (seconds > 0) return true;
-
-  finishGame("Время игры истекло");
-  return false;
-}
-
-function updateGameTimer(now = Date.now()) {
-  if (!updateRunTimer(now)) return false;
-  const task = getCurrentTask();
-  const seconds = task.deadline === null ? Math.ceil(task.remainingSeconds) : secondsUntil(task.deadline, now);
-  renderTimer(seconds, getCurrentSettings().seconds, task.solved);
-  if (seconds === 0 && !task.solved) {
-    if (!task.timedOut) {
-      task.timedOut = true;
-      task.remainingSeconds = 0;
-      task.deadline = null;
-      game.selectedJar = -1;
-      task.hint = null;
-      task.message = "Время задачи истекло. Начните заново или выберите другое задание.";
-      renderGame();
-    }
-    return false;
-  }
-  return true;
-}
-
-function formatTime(seconds) {
-  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-}
-
 function confirmGameEnd(returnHome = false) {
   if (!updateRunTimer(Date.now())) return;
   const prompt = game.teacherMode
@@ -392,14 +315,14 @@ function confirmGameEnd(returnHome = false) {
 function finishGame(reason, { delay = 0, returnHome = false } = {}) {
   if (game.finished) return;
   game.finished = true;
-  clearInterval(game.timerId);
+  stopRunClock();
   if (game.teacherMode) {
     location.replace("index.html");
     return;
   }
   const now = Date.now();
   const result = {
-    name: document.getElementById("player").textContent,
+    name: game.playerName,
     score: calculateScore(),
     solved: countSolvedTasks(),
     totalTasks: TOTAL_TASKS,
@@ -430,18 +353,7 @@ function handleGameKeys(event) {
   if (event.key === "Escape") clearJarSelection();
 }
 
-function initializeGame() {
-  const playerName = loadPlayerName();
-  if (!playerName) {
-    location.replace("index.html");
-    return;
-  }
-  game.teacherMode = new URLSearchParams(location.search).get("teacher") === "1";
-  game.startedAt = Date.now();
-  game.deadline = game.startedAt + RUN_SECONDS * 1000;
-  document.getElementById("player").textContent = playerName;
-  document.getElementById("teacher-notice").hidden = !game.teacherMode;
-  document.getElementById("run-time-indicator").hidden = game.teacherMode;
+function bindGameControls() {
   const finish = document.getElementById("finish");
   finish.textContent = game.teacherMode ? "Завершить проверку" : "Завершить уровень";
   finish.addEventListener("click", () => confirmGameEnd());
@@ -455,15 +367,28 @@ function initializeGame() {
   document.getElementById("next").addEventListener("click", goToNextTask);
   document.getElementById("hint-source").addEventListener("click", () => requestHint("source"));
   document.getElementById("hint-move").addEventListener("click", () => requestHint("move"));
+  document.addEventListener("keydown", handleGameKeys);
+}
+
+function initializeGame() {
+  game.playerName = loadPlayerName();
+  if (!game.playerName) {
+    location.replace("index.html");
+    return;
+  }
+  game.teacherMode = new URLSearchParams(location.search).get("teacher") === "1";
+  document.getElementById("player").textContent = game.playerName;
+  document.getElementById("teacher-notice").hidden = !game.teacherMode;
+  document.getElementById("run-time-indicator").hidden = game.teacherMode;
+
+  bindGameControls();
   prepareLevel(0);
   if (game.teacherMode) {
     game.unlockedLevel = LEVELS.length - 1;
     for (let i = 1; i < LEVELS.length; i++) prepareLevel(i);
   }
+  startRunClock();
   openTask(0, 0);
-  game.timerId = setInterval(updateGameTimer, 250);
-  document.addEventListener("visibilitychange", () => updateGameTimer());
-  document.addEventListener("keydown", handleGameKeys);
 }
 
 initializeGame();
