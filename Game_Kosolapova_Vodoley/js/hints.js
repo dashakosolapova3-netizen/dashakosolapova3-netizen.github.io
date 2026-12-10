@@ -9,14 +9,13 @@ function requestHint(type) {
   const task = getCurrentTask();
   const price = getHintPrice(task, type);
   if (!Number.isInteger(price) || price <= 0 || task.hint?.unavailable ||
-      !canUseJars(task) || !updateGameTimer()) return;
+      !canUseJars(task) || price > calculateScore() || !updateGameTimer()) return;
 
   const step = task.hint?.step || findHintMove(task, getCurrentSettings());
   if (!updateGameTimer()) return;
 
   if (step) {
     task.hint = { type, step, price };
-    task.penalties += price;
     game.penalties += price;
     game.selectedJar = -1;
     renderJarSelection();

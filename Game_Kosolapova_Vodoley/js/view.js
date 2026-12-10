@@ -218,11 +218,13 @@ function renderControlButtons(task) {
 
 function renderHintControls(task) {
   const hint = task.hint;
-  const locked = !canUseJars(task) || hint?.unavailable;
+  const locked = !canUseJars(task) || Boolean(hint?.unavailable);
+  const balance = calculateScore();
+  const movePrice = getHintPrice(task, "move");
   for (const type of Object.keys(HINT_COSTS)) {
     const button = document.getElementById("hint-" + type);
     const price = getHintPrice(task, type);
-    button.disabled = Boolean(locked || price <= 0);
+    button.disabled = locked || price <= 0 || price > balance;
     button.querySelector("small").textContent = price > 0 ? `−${price}` : "показано";
   }
 
@@ -235,6 +237,13 @@ function renderHintControls(task) {
     text = hint.type === "source"
       ? `Начните с сосуда ${from}. Штраф −${hint.price} баллов.`
       : `Перелейте из сосуда ${from} в сосуд ${to}. Штраф за подсказки к этому ходу −${HINT_COSTS.move} баллов.`;
+    if (!locked && hint.type === "source" && balance < movePrice) {
+      text += ` Для уточнения нужно ${movePrice} б. Доступно ${balance} б.`;
+    }
+  } else if (!locked && balance < getHintPrice(task, "source")) {
+    text = "Решите задачу, чтобы заработать баллы на подсказки.";
+  } else if (!locked && balance < movePrice) {
+    text = `Для точной подсказки нужно ${movePrice} б. Доступно ${balance} б.`;
   }
   const feedback = document.getElementById("hint-feedback");
   if (feedback.textContent !== text) feedback.textContent = text;

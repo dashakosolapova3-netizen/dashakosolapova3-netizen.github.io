@@ -61,7 +61,6 @@ function createLevelTask(levelIndex, question) {
     deadline: null,
     timedOut: false,
     spilled: 0,
-    penalties: 0,
     solved: false,
     history: [],
     hint: null,
@@ -234,9 +233,7 @@ function completeCurrentTask(task, settings, now) {
   pauseTaskTimer(task, now);
   task.solved = true;
   game.points += settings.reward;
-  const taskResult = settings.reward - task.penalties;
-  const signedResult = taskResult < 0 ? `−${Math.abs(taskResult)}` : `+${taskResult}`;
-  task.message = `Задача решена! ${signedResult} баллов.`;
+  task.message = `Задача решена! +${settings.reward} баллов.`;
 
   if (game.currentLevel === game.unlockedLevel &&
       game.unlockedLevel < LEVELS.length - 1 && isLevelComplete(game.currentLevel)) {
