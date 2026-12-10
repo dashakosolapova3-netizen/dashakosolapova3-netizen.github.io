@@ -2,7 +2,14 @@ const startForm = document.getElementById("start-form");
 const playerInput = document.getElementById("name");
 const startError = document.getElementById("error");
 
-playerInput.value = loadPlayerName();
+function clearStartForm() {
+  startForm.reset();
+  startError.textContent = "";
+}
+
+// При возврате по истории браузер может восстановить предыдущую страницу.
+window.addEventListener("pagehide", clearStartForm);
+window.addEventListener("pageshow", clearStartForm);
 
 function startGame() {
   const name = playerInput.value.trim();

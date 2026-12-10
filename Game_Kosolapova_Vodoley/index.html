@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/motion.css?v=3">
   <script defer src="js/motion.js"></script>
   <script defer src="js/storage.js?v=6"></script>
-  <script defer src="js/home.js?v=6"></script>
+  <script defer src="js/home.js?v=7"></script>
 </head>
 <body>
   <div class="water-ambience" aria-hidden="true"></div>
@@ -40,7 +40,7 @@
         <p>Результат сохранится в рейтинге под вашим именем.</p>
         <form id="start-form">
           <label for="name">Имя игрока</label>
-          <input id="name" name="player" maxlength="24" required autocomplete="nickname" placeholder="Например, Дарья">
+          <input id="name" maxlength="24" required autocomplete="off" placeholder="Например, Дарья">
           <p id="error" class="error" role="alert"></p>
           <button type="submit" class="start-button">Начать игру <span aria-hidden="true">→</span></button>
           <button type="button" class="gray teacher-button" id="teacher-start">Режим преподавателя</button>
