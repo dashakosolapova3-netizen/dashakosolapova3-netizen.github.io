@@ -356,12 +356,12 @@ function bindGameControls() {
 }
 
 function initializeGame() {
-  game.playerName = loadPlayerName();
+  game.teacherMode = new URLSearchParams(location.search).get("teacher") === "1";
+  game.playerName = game.teacherMode ? "Преподаватель" : loadPlayerName();
   if (!game.playerName) {
     location.replace("index.html");
     return;
   }
-  game.teacherMode = new URLSearchParams(location.search).get("teacher") === "1";
   document.getElementById("player").textContent = game.playerName;
   document.getElementById("teacher-notice").hidden = !game.teacherMode;
   document.getElementById("run-time-indicator").hidden = game.teacherMode;

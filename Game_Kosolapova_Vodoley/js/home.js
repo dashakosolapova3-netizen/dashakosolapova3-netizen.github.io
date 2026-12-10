@@ -4,8 +4,8 @@ const startError = document.getElementById("error");
 
 playerInput.value = loadPlayerName();
 
-function startGame(teacherMode) {
-  const name = playerInput.value.trim() || (teacherMode ? "Елена Викторовна" : "");
+function startGame() {
+  const name = playerInput.value.trim();
   if (!name) {
     startError.textContent = "Введите имя игрока.";
     playerInput.focus();
@@ -15,12 +15,14 @@ function startGame(teacherMode) {
     startError.textContent = "Браузер блокирует сохранение. Способ запуска через localhost описан в README.txt.";
     return;
   }
-  location.href = teacherMode ? "game.html?teacher=1" : "game.html";
+  location.href = "game.html";
 }
 
 startForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  startGame(false);
+  startGame();
 });
-document.getElementById("teacher-start").addEventListener("click", () => startGame(true));
+document.getElementById("teacher-start").addEventListener("click", () => {
+  location.href = "game.html?teacher=1";
+});
 playerInput.addEventListener("input", () => { startError.textContent = ""; });

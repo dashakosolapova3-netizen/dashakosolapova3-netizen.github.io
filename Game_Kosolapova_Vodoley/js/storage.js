@@ -1,10 +1,16 @@
-const PLAYER_NAME_KEY = "kosolapova_vodoley_player";
+const PLAYER_NAME_KEY = "kosolapova_vodoley_player_v2";
+const LEGACY_PLAYER_NAME_KEY = "kosolapova_vodoley_player";
 const RESULTS_KEY = "kosolapova_vodoley_results";
 const FINAL_RESULT_KEY = "kosolapova_vodoley_final";
 
 function loadPlayerName() {
   try {
-    return (localStorage.getItem(PLAYER_NAME_KEY) || "").trim().slice(0, 24);
+    const playerName = localStorage.getItem(PLAYER_NAME_KEY);
+    if (playerName !== null) return playerName.trim().slice(0, 24);
+
+    // Ранее режим преподавателя мог записать имя по умолчанию как имя игрока.
+    const legacyName = (localStorage.getItem(LEGACY_PLAYER_NAME_KEY) || "").trim();
+    return legacyName === "Елена Викторовна" ? "" : legacyName.slice(0, 24);
   } catch {
     return "";
   }
