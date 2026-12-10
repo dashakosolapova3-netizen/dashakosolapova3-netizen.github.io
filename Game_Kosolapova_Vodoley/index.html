@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9f4ed">
+  <title>Водолей — логическая игра</title>
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/home.js"></script>
+</head>
+<body>
+  <div class="water-ambience" aria-hidden="true"></div>
+  <main class="page home-page">
+    <header class="site-header">
+      <a class="brand" href="index.html"><img src="images/favicon.svg" alt="">Водолей</a>
+      <a class="nav-link" href="rating.html">Таблица рекордов <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <div class="home-hero">
+      <section class="home-intro" aria-labelledby="home-title">
+        <div class="home-intro-copy">
+          <p class="eyebrow">Логическая игра</p>
+          <h1 id="home-title" aria-label="Водолей"><span class="title-word" aria-hidden="true"><span class="title-letter" style="--letter-index: 0">В</span><span class="title-letter" style="--letter-index: 1">о</span><span class="title-letter" style="--letter-index: 2">д</span><span class="title-letter" style="--letter-index: 3">о</span><span class="title-letter" style="--letter-index: 4">л</span><span class="title-letter" style="--letter-index: 5">е</span><span class="title-letter" style="--letter-index: 6">й</span></span></h1>
+          <p>Переливайте воду между сосудами и отмеряйте точные объёмы.</p>
+        </div>
+        <div class="hero-pond" aria-hidden="true">
+          <span class="pond-ring"></span>
+          <span class="pond-ring"></span>
+          <span class="pond-ring"></span>
+          <img class="hero-duck" src="images/duck.png" alt="" draggable="false">
+        </div>
+      </section>
+
+      <section class="start-card" aria-labelledby="start-title">
+        <h2 id="start-title">Вход в игру</h2>
+        <p>Результат сохранится в рейтинге под вашим именем.</p>
+        <form id="start-form">
+          <label for="name">Имя игрока</label>
+          <input id="name" name="player" maxlength="24" required autocomplete="nickname" placeholder="Например, Дарья">
+          <p id="error" class="error" role="alert"></p>
+          <button type="submit" class="start-button">Начать игру <span aria-hidden="true">→</span></button>
+          <button type="button" class="gray teacher-button" id="teacher-start">Режим Елены Викторовны</button>
+        </form>
+        <p class="teacher-hint">В режиме преподавателя открыты все задачи.</p>
+      </section>
+    </div>
+
+    <section class="levels-preview" aria-labelledby="levels-title">
+      <div class="section-caption"><h2 id="levels-title">Уровни игры</h2><p>9 задач · 15 минут на игру</p></div>
+      <div class="level-grid">
+        <article class="level-preview plant-preview">
+          <div class="preview-image"><img src="images/plant-happy.png" alt=""></div>
+          <div><p class="eyebrow">1 уровень · 2:30</p><h3>Цветок</h3><p>Полейте цветок и наберите нужный объём.</p></div>
+        </article>
+        <article class="level-preview duck-preview">
+          <div class="preview-image"><img src="images/duck.png" alt=""></div>
+          <div><p class="eyebrow">2 уровень · 1:30</p><h3>Уточка</h3><p>Осушите сосуд с уточкой и соберите нужный объём.</p></div>
+        </article>
+        <article class="level-preview leak-preview">
+          <div class="preview-image preview-drop" aria-hidden="true">−1 л</div>
+          <div><p class="eyebrow">3 уровень · 1:00</p><h3>Пролили воду</h3><p>Соберите нужный объём с потерей литра на каждом ходе.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="game-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Как переливать воду</h2>
+      <p>Перетащите сосуд или выберите мышью сначала источник, затем получателя. Вместо мыши можно нажать <kbd>1</kbd>–<kbd>3</kbd>. Клавиша <kbd>Esc</kbd> снимает выбор.</p>
+    </section>
+    <footer class="site-footer"><span>Косолапова Дарья</span><a href="https://dashakosolapova3-netizen.github.io/">Учебный сайт</a></footer>
+  </main>
+</body>
+</html>

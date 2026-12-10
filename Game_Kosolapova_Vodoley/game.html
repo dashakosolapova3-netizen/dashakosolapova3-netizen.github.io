@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9f4ed">
+  <title>Водолей — игра</title>
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/task1.js"></script>
+  <script defer src="js/task2.js"></script>
+  <script defer src="js/task3.js"></script>
+  <script defer src="js/duck.js"></script>
+  <script defer src="js/animation.js"></script>
+  <script defer src="js/view.js"></script>
+  <script defer src="js/drag.js"></script>
+  <script defer src="js/game.js"></script>
+</head>
+<body>
+  <div class="water-ambience" aria-hidden="true"></div>
+  <main class="page game-page">
+    <header class="site-header heading">
+      <h1 class="brand game-brand"><img src="images/favicon.svg" alt="">Водолей</h1>
+      <div class="game-header-links">
+        <p class="player-name">Игрок <b id="player"></b></p>
+        <a class="nav-link" id="game-home" href="index.html">На главную</a>
+      </div>
+    </header>
+    <p id="teacher-notice" class="teacher-notice" hidden>Режим преподавателя. Все задачи открыты, действует таймер задачи. Попытка не участвует в рейтинге.</p>
+
+    <div class="info" aria-label="Состояние игры">
+      <div>Уровень <b id="level">1</b><span> / 3</span></div>
+      <div>Задача <b id="task">1</b><span> / 3</span></div>
+      <div>Ходы <b id="moves">0</b></div>
+      <div class="timer-indicator" id="timer-indicator">Время задачи <b id="time">2:30</b><span> / <span id="time-limit">2:30</span></span></div>
+      <div id="run-time-indicator" hidden>Время игры <b id="run-time" role="timer" aria-label="Оставшееся время игры">15:00</b></div>
+      <div class="total-score">Баллы <b id="points">0</b></div>
+      <div class="timer-progress" id="timer-progress" role="progressbar" aria-label="Оставшееся время задачи" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <span class="timer-progress-fill" id="timer-progress-fill"></span>
+      </div>
+    </div>
+
+    <nav id="task-menu" class="task-menu" aria-label="Выбор задания"></nav>
+
+    <div class="game-layout">
+      <section class="game-box" aria-labelledby="goal">
+        <h2 id="goal">Получите нужный объём</h2>
+        <p id="task-description"></p>
+        <div id="play-area" class="play-area">
+          <div id="jars" class="jars"></div>
+          <figure id="plant-card" class="plant-card" hidden>
+            <div id="plant-sprite" class="plant-stage" role="img" aria-label="Грустное растение">
+              <img class="plant-sad" src="images/plant-sad.png" alt="" draggable="false">
+              <img class="plant-happy" src="images/plant-happy.png" alt="" draggable="false">
+            </div>
+            <figcaption id="plant-caption">Нужна вода</figcaption>
+          </figure>
+        </div>
+        <p id="message" class="message" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="undo" class="gray">Отменить <small>−5</small></button>
+          <button type="button" id="restart" class="gray">Заново <small>−15</small></button>
+          <button type="button" id="next" hidden>Следующая задача</button>
+          <button type="button" id="finish" class="gray">Завершить уровень</button>
+        </div>
+      </section>
+
+      <aside class="rules-panel" aria-labelledby="rules-title">
+        <p class="eyebrow">Условие уровня</p>
+        <h2 id="rules-title">Как играть</h2>
+        <ol id="rules-steps" class="rules-steps"></ol>
+        <p id="spill-summary" class="spill-summary" hidden>Пролилось <b id="spill-total">0 л</b></p>
+        <p id="rules-reward" class="rules-reward"></p>
+        <p class="rules-keyboard"><kbd>1</kbd>–<kbd>3</kbd> — выбор сосуда<br><kbd>Esc</kbd> — снять выбор</p>
+        <p class="rules-note">Следующий уровень откроется после трёх решений.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

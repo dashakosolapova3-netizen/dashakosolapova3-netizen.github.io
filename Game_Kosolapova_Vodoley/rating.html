@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9f4ed">
+  <title>Водолей — рейтинг</title>
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/rating.js"></script>
+</head>
+<body>
+  <div class="water-ambience" aria-hidden="true"></div>
+  <main class="page rating-page">
+    <header class="site-header">
+      <a class="brand" href="index.html"><img src="images/favicon.svg" alt="">Водолей</a>
+      <a class="nav-link" href="index.html">На главную <span aria-hidden="true">↗</span></a>
+    </header>
+    <h1>Таблица рекордов</h1>
+    <section class="last-result" id="last" aria-labelledby="last-title" hidden>
+      <div>
+        <p class="eyebrow">Итог игры</p>
+        <h2 id="last-title"></h2>
+        <p id="last-detail"></p>
+        <p id="last-warning" class="result-warning" hidden>Браузер не записал эту попытку в рейтинг.</p>
+      </div>
+      <p class="last-score"><b id="last-score"></b><span>баллы</span></p>
+    </section>
+    <section class="rating-card" aria-labelledby="rating-title">
+      <div class="section-caption"><h2 id="rating-title">Лучшие попытки</h2><p>Топ 10</p></div>
+      <p id="empty-rating" class="muted" hidden>В этом браузере пока нет результатов.</p>
+      <div class="table-wrap">
+        <table id="rating-table">
+          <thead><tr><th scope="col">Место</th><th scope="col">Имя</th><th scope="col">Задачи</th><th scope="col">Баллы</th></tr></thead>
+          <tbody id="rating-body"></tbody>
+        </table>
+      </div>
+      <div class="rating-bottom">
+        <a class="button-link" href="index.html">Сыграть ещё раз <span aria-hidden="true">→</span></a>
+        <button type="button" class="gray" id="clear-rating" hidden>Очистить рейтинг</button>
+      </div>
+      <p class="muted rating-note">Результаты хранятся в этом браузере.</p>
+      <p class="error" id="rating-error" role="alert"></p>
+    </section>
+  </main>
+</body>
+</html>
