@@ -175,6 +175,7 @@ async function pourWater(from, to) {
   }
 
   const { sourceWater, targetWater, received, lost, watered } = move;
+  const duckLands = from === task.duckJar && sourceWater === 0;
   game.animating = true;
   renderJarSelection();
   renderControlButtons(task);
@@ -185,7 +186,7 @@ async function pourWater(from, to) {
 
     // Обновляем состояние и проверяем победу только после проверки времени.
     task.history.push(capturePosition(task));
-    task.duckCelebrationPending = task.water[task.duckJar] > 0 && move.water[task.duckJar] === 0;
+    task.duckCelebrationPending = duckLands;
     task.water = move.water;
     task.flowerBloomed = move.flowerBloomed;
     task.hint = null;
